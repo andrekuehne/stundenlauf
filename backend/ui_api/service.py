@@ -111,11 +111,19 @@ class UiApiService:
             layout_preset = normalize_pdf_layout_preset(preset_raw)
         except ValueError as exc:
             raise validation_error(str(exc)) from exc
+        orientation_raw = payload.get("orientation")
+        if orientation_raw is not None and (
+            not isinstance(orientation_raw, str) or orientation_raw not in {"portrait", "landscape"}
+        ):
+            raise validation_error("orientation must be 'portrait' or 'landscape'")
         destination_path = Path(path_raw)
         project_file = self._require_active_project_file()
         try:
             written_paths, total_bytes = export_gui_laufuebersicht_dual_pdfs(
-                project_file, destination_path, layout_preset=layout_preset
+                project_file,
+                destination_path,
+                layout_preset=layout_preset,
+                orientation=orientation_raw,
             )
         except InvalidDualPdfDestinationSuffixError as exc:
             raise validation_error(str(exc)) from exc
