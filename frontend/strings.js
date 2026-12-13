@@ -160,6 +160,10 @@
       exportSectionTitle: "Export",
       exportPdfLayoutLabel: "PDF-Layout",
       exportPdfLayoutAria: "Layout für den PDF-Export wählen",
+      exportPdfOrientationLabel: "Seitenausrichtung",
+      exportPdfOrientationAria: "Seitenausrichtung für den PDF-Export wählen",
+      exportPdfLandscape: "Querformat",
+      exportPdfPortrait: "Hochformat",
       exportPdfButton: "Wertungen als PDF speichern",
       exportPdfSaveHint:
         "Basisname ohne Endung wählen (Dateityp „Alle Dateien“). " +

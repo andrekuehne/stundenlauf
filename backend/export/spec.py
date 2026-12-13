@@ -202,7 +202,7 @@ PDF_LAYOUT_PRESETS: dict[str, dict[str, Any]] = {
 # German labels for GUI / API catalog (keys must match ``PDF_LAYOUT_PRESETS``).
 PDF_LAYOUT_PRESET_LABELS_DE: dict[str, str] = {
     "default": "Standard",
-    "compact": "Kompakt (Hochformat, wenig Weißraum, kleine Schrift)",
+    "compact": "Kompakt (wenig Weißraum, kleine Schrift)",
 }
 
 

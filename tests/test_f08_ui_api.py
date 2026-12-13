@@ -10,6 +10,8 @@ from io import BytesIO
 from pathlib import Path
 from unittest.mock import patch
 
+from pypdf import PdfReader
+
 from backend.domain.enums import Division, Gender, RaceDuration, RaceEventState
 from backend.domain.models import (
     Couple,
@@ -682,6 +684,22 @@ class TestF08UiApi(unittest.TestCase):
             self.assertEqual(exported["status"], "error")
             self.assertEqual(exported["error"]["code"], "VALIDATION_ERROR")
 
+    def test_export_standings_pdf_rejects_unknown_orientation(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            project_path = Path(temp_dir) / "session_project.json"
+            _seed_project_for_year(project_path, 2026)
+            service = UiApiService(project_path)
+            exported = service.handle(
+                {
+                    "api_version": API_VERSION_V1,
+                    "request_id": "req_export_pdf_bad_orientation",
+                    "method": "export_standings_pdf",
+                    "payload": {"destination_path": str(Path(temp_dir) / "out"), "orientation": "diagonal"},
+                }
+            )
+            self.assertEqual(exported["status"], "error")
+            self.assertEqual(exported["error"]["code"], "VALIDATION_ERROR")
+
     def test_export_standings_pdf_accepts_default_layout_preset(self) -> None:
         with tempfile.TemporaryDirectory() as temp_dir:
             project_path = Path(temp_dir) / "session_project.json"
@@ -735,9 +753,29 @@ class TestF08UiApi(unittest.TestCase):
             self.assertTrue(out_einzel.exists())
             self.assertGreater(exported["payload"]["bytes_written"], 0)
             self.assertEqual(out_einzel.read_bytes()[:4], b"%PDF")
+            page = PdfReader(BytesIO(out_einzel.read_bytes())).pages[0]
+            self.assertGreater(float(page.mediabox.width), float(page.mediabox.height))
             files = exported["payload"]["export_files"]
             self.assertEqual(len(files), 1)
             self.assertEqual(files[0], str(out_einzel))
+
+    def test_export_standings_pdf_accepts_portrait_orientation(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            project_path = Path(temp_dir) / "session_project.json"
+            _seed_project_for_year(project_path, 2026)
+            service = UiApiService(project_path)
+            out_base = Path(temp_dir) / "wertung"
+            exported = service.handle(
+                {
+                    "api_version": API_VERSION_V1,
+                    "request_id": "req_export_pdf_portrait",
+                    "method": "export_standings_pdf",
+                    "payload": {"destination_path": str(out_base), "orientation": "portrait"},
+                }
+            )
+            self.assertEqual(exported["status"], "ok")
+            page = PdfReader(BytesIO((Path(temp_dir) / "wertung_einzel.pdf").read_bytes())).pages[0]
+            self.assertGreater(float(page.mediabox.height), float(page.mediabox.width))
 
     def test_export_standings_pdf_rejects_empty_season(self) -> None:
         with tempfile.TemporaryDirectory() as temp_dir:

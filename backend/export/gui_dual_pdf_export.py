@@ -27,6 +27,7 @@ def export_gui_laufuebersicht_dual_pdfs(
     destination_path: Path | str,
     *,
     layout_preset: str | None = None,
+    orientation: str | None = None,
 ) -> tuple[list[Path], int]:
     """Write GUI-style ``{stem}_einzel.pdf`` / ``{stem}_paare.pdf`` for ``session_project.json``.
 
@@ -48,7 +49,9 @@ def export_gui_laufuebersicht_dual_pdfs(
     stem = raw.with_suffix("") if suffix == ".pdf" else raw
 
     doc = JsonProjectRepository(project_file).load()
-    spec_einzel, spec_paare = laufuebersicht_einzel_paare_export_specs(doc, layout_preset=layout_preset)
+    spec_einzel, spec_paare = laufuebersicht_einzel_paare_export_specs(
+        doc, layout_preset=layout_preset, orientation=orientation
+    )
 
     if spec_einzel is None and spec_paare is None:
         raise DualPdfExportError(
