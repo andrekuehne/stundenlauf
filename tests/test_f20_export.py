@@ -193,6 +193,14 @@ class TestExportSpec(unittest.TestCase):
         assert spec_d is not None
         self.assertEqual(spec_d.pdf.orientation, "landscape")
 
+    def test_gui_pdf_spec_explicit_orientation_overrides_layout_preset(self) -> None:
+        doc = _minimal_doc_one_category()
+        spec_e, _spec_p = laufuebersicht_einzel_paare_export_specs(
+            doc, layout_preset="compact", orientation="landscape"
+        )
+        assert spec_e is not None
+        self.assertEqual(spec_e.pdf.orientation, "landscape")
+
     def test_gui_pdf_spec_default_preset_matches_none(self) -> None:
         doc = _minimal_doc_one_category()
         spec_a, _ = laufuebersicht_einzel_paare_export_specs(doc, layout_preset=None)
