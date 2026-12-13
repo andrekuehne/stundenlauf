@@ -106,7 +106,7 @@ class TestParseSection(unittest.TestCase):
         finally:
             wb.close()
         self.assertGreaterEqual(len(rows), 30)
-        self.assertEqual(rows[0].name, "Britta Rossow")
+        self.assertRegex(rows[0].name, r"^Teilnehmer_\d+$")
         self.assertAlmostEqual(rows[0].punkte_gesamt, 151.0)
 
     def test_load_all_sections_matches_four_blocks(self) -> None:
