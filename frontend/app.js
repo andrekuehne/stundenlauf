@@ -72,6 +72,7 @@
     mergeAbsorbed: null,
     pdfExportLayoutPresets: null,
     pdfExportLayoutPresetId: "default",
+    pdfExportOrientation: "landscape",
   };
 
   let requestCounter = 0;
@@ -734,6 +735,7 @@
   }
 
   const PDF_LAYOUT_PRESET_LS = "stundenlauf_pdf_layout_preset";
+  const PDF_EXPORT_ORIENTATION_LS = "stundenlauf_pdf_export_orientation";
 
   function syncPdfLayoutPresetFromStorage(validIds) {
     if (!validIds || !validIds.size) {
@@ -779,6 +781,23 @@
         }
       });
     }
+    for (const sel of standingsView.querySelectorAll(".pdf-orientation-select")) {
+      sel.value = state.pdfExportOrientation;
+      sel.addEventListener("change", () => {
+        const value = String(sel.value || "").trim().toLowerCase();
+        state.pdfExportOrientation = value === "portrait" ? "portrait" : "landscape";
+        try {
+          localStorage.setItem(PDF_EXPORT_ORIENTATION_LS, state.pdfExportOrientation);
+        } catch {
+          /* ignore */
+        }
+        for (const other of standingsView.querySelectorAll(".pdf-orientation-select")) {
+          if (other !== sel) {
+            other.value = state.pdfExportOrientation;
+          }
+        }
+      });
+    }
     const onClick = async () => {
       const year = state.seriesYear;
       const suggestedName = `stundenlauf-${year}-laufuebersicht`;
@@ -792,8 +811,11 @@
         return;
       }
       const preset = String(state.pdfExportLayoutPresetId || "default").trim().toLowerCase();
-      const exportPayload =
-        preset && preset !== "default" ? { destination_path: destinationPath, layout_preset: preset } : { destination_path: destinationPath };
+      const exportPayload = {
+        destination_path: destinationPath,
+        orientation: state.pdfExportOrientation,
+        ...(preset && preset !== "default" ? { layout_preset: preset } : {}),
+      };
       const exported = await api("export_standings_pdf", exportPayload);
       if (exported.status === "error") {
         setStatus(getApiErrorMessage(exported.error, st.exportPdfFailed), true);
@@ -823,6 +845,14 @@
         .filter(Boolean)
     );
     syncPdfLayoutPresetFromStorage(presetIds);
+    try {
+      const savedOrientation = String(localStorage.getItem(PDF_EXPORT_ORIENTATION_LS) || "").trim().toLowerCase();
+      if (savedOrientation === "portrait" || savedOrientation === "landscape") {
+        state.pdfExportOrientation = savedOrientation;
+      }
+    } catch {
+      /* ignore */
+    }
     const importedRaceInfo = buildImportedRaceInfo();
     const quickSelectModel = buildCategoryQuickSelectModel();
     const renderQuickGrid = (groupKey) =>
@@ -1120,10 +1150,20 @@
       .join("");
     const aria = escapeHtml(st.exportPdfLayoutAria);
     const label = escapeHtml(st.exportPdfLayoutLabel);
+    const orientationAria = escapeHtml(st.exportPdfOrientationAria);
+    const orientationLabel = escapeHtml(st.exportPdfOrientationLabel);
+    const orientation = state.pdfExportOrientation || "landscape";
     return `<h3>${st.exportSectionTitle}</h3>
       <div class="pdf-export-layout-row">
         <span class="pdf-export-layout-label">${label}</span>
         <select class="pdf-layout-preset-select" aria-label="${aria}">${opts}</select>
+      </div>
+      <div class="pdf-export-layout-row">
+        <span class="pdf-export-layout-label">${orientationLabel}</span>
+        <select class="pdf-layout-preset-select pdf-orientation-select" aria-label="${orientationAria}">
+          <option value="landscape"${orientation === "landscape" ? " selected" : ""}>${escapeHtml(st.exportPdfLandscape)}</option>
+          <option value="portrait"${orientation === "portrait" ? " selected" : ""}>${escapeHtml(st.exportPdfPortrait)}</option>
+        </select>
       </div>
       ${button}`;
   }
